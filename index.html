@@ -45,7 +45,7 @@ footer .fb{font-family:Unbounded,Manrope,sans-serif;letter-spacing:.14em;color:v
 #ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;color:#fff;text-align:center}
 #ov[hidden]{display:none}
 #ov img{max-width:100%;max-height:70vh;border-radius:6px}
-@media (max-width:760px){main{padding:0 10px 24px}.top{padding:10px 2px 8px;margin-bottom:8px;gap:6px 12px}.brand b{font-size:17px}.brand span{font-size:9px;letter-spacing:.22em}.contact a.tel{display:none}.contact a.wa{padding:6px 12px}.hero{padding:0 2px 8px}h1{font-size:.95rem;margin:0}.sub{display:none}.lbl{min-width:100%}}
+@media (max-width:760px){main{padding:0 10px 24px}.top{padding:10px 2px 8px;margin-bottom:8px;gap:6px 12px}.brand b{font-size:17px}.brand span{font-size:9px;letter-spacing:.22em}.contact{gap:8px}.contact a.tel{display:inline;font-size:12.5px;color:var(--fg)}.contact a.wa{padding:6px 12px}.hero{padding:0 2px 8px}h1{font-size:.95rem;margin:0}.sub{display:none}.lbl{min-width:100%}}
 </style>
 </head>
 <body>
@@ -61,15 +61,15 @@ footer .fb{font-family:Unbounded,Manrope,sans-serif;letter-spacing:.14em;color:v
 <button id="reset">Сбросить рамку</button>
 <button id="hide" aria-pressed="false">Скрыть рамку</button>
 <button id="save">Скачать фото</button></div>
+<p class="hint" id="lim" aria-live="polite"></p>
 <div class="row"><span class="lbl">Проём</span><button id="pk">Отметить проём двумя касаниями</button>
 <button id="smaller" aria-label="Уменьшить ворота">Меньше</button><button id="bigger" aria-label="Увеличить ворота">Больше</button></div>
 <p class="hint" id="st" aria-live="polite">Подсказка: перетаскивайте углы, а чтобы сдвинуть все ворота сразу, тяните их за середину.</p>
 
 <div class="row"><span class="lbl">Серия</span><span id="tabs" class="row" style="margin:0"></span><button id="wflip" type="button"></button></div>
-<div class="row"><span class="lbl">Модель</span><span id="models" class="row" style="margin:0"></span>
-<label class="file">Добавить свои ворота<input type="file" id="own" accept="image/*"></label></div>
+<div class="row"><span class="lbl">Модель</span><span id="models" class="row" style="margin:0"></span></div>
 
-<p class="hint">Совет: снимайте проём прямо спереди, чтобы забор и земля были видны целиком. Свои ворота можно добавить картинкой без фона, где ворота занимают весь кадр. Кнопка «Скачать фото» сохраняет картинку без рамки.</p>
+<p class="hint">Совет: снимайте проём прямо спереди, чтобы забор и земля были видны целиком. Кнопка «Скачать фото» сохраняет картинку без рамки.</p>
 <footer><span class="fb">TMJ</span><span>Двери и распашные ворота</span><a href="tel:+77757084444">+7 775 708 4444</a><a href="https://wa.me/77757084444" target="_blank" rel="noopener">Написать в WhatsApp</a></footer>
 </main>
 <div id="ov" hidden><p>Нажмите на картинку и удерживайте, чтобы сохранить её в галерею</p><img id="ovi" alt="Результат"><button id="ovc">Закрыть</button></div>
@@ -123,15 +123,37 @@ const end=()=>{const was=drag;drag=-1;cv.style.cursor='grab';if(was>=0)render()}
 function load(file,cb){if(!file)return;const st=$('st');st.textContent='Загружаю фото…';const r=new FileReader();
 r.onerror=()=>{st.textContent='Не удалось прочитать файл. Попробуйте выбрать другое фото.'};
 r.onload=()=>{const im=new Image();im.onload=()=>{st.textContent='';cb(im)};im.onerror=()=>{st.textContent='Не удалось открыть это фото (возможно, формат HEIC). Нажмите «Сделать фото» или выберите фото в JPEG.'};im.src=r.result};r.readAsDataURL(file)}
-function usePhoto(f){load(f,im=>{const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.min(1,1400/Math.max(iw,ih));W=Math.round(iw*s);H=Math.round(ih*s);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);bg=c;cv.width=W;cv.height=H;defQ();render()})}
+const PH='+7 775 708 4444',PHL='+77757084444',LIM=5,LKEY='tmj_tries_v1';let memN=0;
+function cnt(){let n=0;try{n=parseInt(localStorage.getItem(LKEY))||0}catch(e){}return Math.max(n,memN)}
+function left(){return Math.max(0,LIM-cnt())}
+function info(){const l=$('lim'),r=left();
+if(r>0){l.textContent='Осталось примерок: '+r+' из '+LIM+'. Примеркой считается каждое новое фото двора.';return}
+l.innerHTML='Лимит примерок исчерпан. Позвоните <a href="tel:'+PHL+'" style="color:var(--gold2)">'+PH+'</a> или напишите в <a href="https://wa.me/'+PHL.slice(1)+'" target="_blank" rel="noopener" style="color:var(--gold2)">WhatsApp</a>, мы поможем подобрать ворота.'}
+function used(){memN=cnt()+1;try{localStorage.setItem(LKEY,String(memN))}catch(e){}info()}
+function showLimit(){info();const st=$('st');st.textContent='Лимит примерок исчерпан.';}
+function withMark(src){const w=src.width,h=src.height,o=document.createElement('canvas');o.width=w;o.height=h;const x=o.getContext('2d');x.drawImage(src,0,0);
+const u=Math.max(w,h)/1200,bh=Math.round(Math.max(54*u,h*0.085));
+const g=x.createLinearGradient(0,h-bh*1.4,0,h);g.addColorStop(0,'rgba(10,10,11,0)');g.addColorStop(.35,'rgba(10,10,11,.78)');g.addColorStop(1,'rgba(10,10,11,.92)');
+x.fillStyle=g;x.fillRect(0,h-bh*1.4,w,bh*1.4);
+const pad=Math.round(18*u),fs=Math.round(26*u),ff='Unbounded,Manrope,Arial,sans-serif';
+x.textBaseline='alphabetic';
+try{x.letterSpacing=Math.round(3*u)+'px'}catch(e){}
+x.font='600 '+fs+'px '+ff;x.fillStyle='#d9b878';x.textAlign='left';x.fillText('TMJ',pad,h-pad-Math.round(fs*0.62));
+try{x.letterSpacing='0px'}catch(e){}
+x.font='600 '+Math.round(fs*0.52)+'px Manrope,Arial,sans-serif';x.fillStyle='#f1eee8';x.fillText('Примерка от TMJ · двери и ворота',pad,h-pad);
+x.font='700 '+Math.round(fs*0.8)+'px Manrope,Arial,sans-serif';x.fillStyle='#f1eee8';x.textAlign='right';x.fillText(PH,w-pad,h-pad-Math.round(fs*0.12));
+x.globalAlpha=.55;x.font='700 '+Math.round(fs*0.55)+'px '+ff;x.fillStyle='#ffffff';x.textAlign='right';
+try{x.letterSpacing=Math.round(2*u)+'px'}catch(e){}
+x.shadowColor='rgba(0,0,0,.6)';x.shadowBlur=Math.round(6*u);x.fillText('TMJ',w-pad,Math.round(fs*0.55)+pad);x.globalAlpha=1;
+return o}
+function usePhoto(f){if(left()<=0){showLimit();return}load(f,im=>{used();const iw=im.naturalWidth||im.width,ih=im.naturalHeight||im.height,s=Math.min(1,1400/Math.max(iw,ih));W=Math.round(iw*s);H=Math.round(ih*s);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(im,0,0,W,H);bg=c;cv.width=W;cv.height=H;defQ();render()})}
 $('photo').onchange=e=>{usePhoto(e.target.files[0]);e.target.value=''};$('cam').onchange=e=>{usePhoto(e.target.files[0]);e.target.value=''};
-$('own').onchange=e=>load(e.target.files[0],im=>{MODELS.push({n:'Мои ворота '+(MODELS.length-IMGS.length+1),img:im,g:curG});cur=MODELS.length-1;chips();buildTex();render()});
 $('reset').onclick=()=>{defQ();render()};
 $('hide').onclick=e=>{hideUI=!hideUI;e.target.setAttribute('aria-pressed',hideUI);e.target.textContent=hideUI?'Показать рамку':'Скрыть рамку';cv.style.cursor=hideUI?'default':'grab';render()};
 const sc=f=>{const cx=q.reduce((s,c)=>s+c.x,0)/4,cy=q.reduce((s,c)=>s+c.y,0)/4;q=q.map(c=>({x:cx+(c.x-cx)*f,y:cy+(c.y-cy)*f}));render()};
 $('bigger').onclick=()=>sc(1.06);$('smaller').onclick=()=>sc(1/1.06);
 $('ovc').onclick=()=>{$('ov').hidden=true};
-$('save').onclick=async()=>{const was=hideUI;hideUI=true;render();const url=cv.toDataURL('image/jpeg',.92);const blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));hideUI=was;render();
+$('save').onclick=async()=>{const was=hideUI;hideUI=true;render();const mk=withMark(cv);const url=mk.toDataURL('image/jpeg',.92);const blob=await new Promise(r=>mk.toBlob(r,'image/jpeg',.92));hideUI=was;render();
 let dl=null;try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){}
 if(dl&&blob){try{await dl.save({filename:'vorota-na-moem-dvore.jpg',data:blob});return}catch(e){if(e&&e.code==='declined')return}}
 $('ovi').src=url;$('ov').hidden=false};
@@ -153,6 +175,7 @@ b.disabled=false;b.style.opacity='';
 b.textContent=now==='слева'?'Калитка слева · перенести направо':'Калитка справа · перенести налево'}
 $('wflip').onclick=()=>{const m=MODELS[cur];if(!m||!side(m))return;m.flip=!m.flip;buildTex();render();upd()};
 const _c=chips;chips=function(){_c();upd()};chips();
+['photo','cam'].forEach(id=>$(id).addEventListener('click',e=>{if(left()<=0){e.preventDefault();showLimit()}}));info();
 })();
 </script>
 </body>
